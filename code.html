@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reward Points System - HR App</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f8f9fa; }
+        .hero { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 100px 0; text-align: center; }
+        .section { padding: 80px 0; }
+        .card { border: none; box-shadow: 0 4px 8px rgba(0,0,0,0.1); transition: transform 0.3s; }
+        .card:hover { transform: translateY(-5px); }
+        .progress { height: 20px; }
+        .badge { font-size: 1.2em; }
+        .hidden { display: none; }
+        .level-up { animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        .arabic { direction: rtl; font-family: 'Arial', sans-serif; }
+    </style>
+</head>
+<body>
+    <!-- Login Modal -->
+    <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="loginModalLabel">Login</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="loginForm">
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Username</label>
+                            <input type="text" class="form-control" id="username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password</label>
+                            <input type="password" class="form-control" id="password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Login</button>
+                    </form>
+                    <p class="mt-3 small">Demo: employee1/manager1/admin1 (pass: demo123)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm" id="navBar" style="display:none;">
+        <div class="container">
+            <a class="navbar-brand" href="#home"><i class="fas fa-trophy"></i> Reward Points</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#earn">How to Earn</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#levels">Levels & Benefits</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#dashboard">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#leaderboard">Leaderboard</a></li>
+                    <li class="nav-item manager-only"><a class="nav-link" href="#manager">Manager Panel</a></li>
+                    <li class="nav-item"><a class="nav-link" href="#contact">Support</a></li>
+                </ul>
+                <button class="btn btn-outline-danger" id="logoutBtn">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero / Landing -->
+    <section id="home" class="hero">
+        <div class="container">
+            <h1 class="display-4"><i class="fas fa-star"></i> Boost Performance with Rewards</h1>
+            <p class="lead">Earn points for tasks, goals, and behaviors. Discover your motivation style!</p>
+            <button class="btn btn-light btn-lg" data-bs-toggle="modal" data-bs-target="#loginModal">Login to Start</button>
+        </div>
+    </section>
+
+    <!-- About the Reward Points System -->
+    <section id="about" class="section bg-white" style="display:none;">
+        <div class="container">
+            <h2 class="text-center mb-5"><i class="fas fa-info-circle"></i> About the System</h2>
+            <p>Points are earned via tasks, goals, and behaviors. Lifecycle: Earn (up to 500/month), spend on benefits, expire after 1 year. Privacy: Data used only for performance insights.</p>
+            <img src="https://via.placeholder.com/600x300?text=System+Overview" alt="System Overview" class="img-fluid rounded">
+        </div>
+    </section>
+
+    <!-- How to Earn Points -->
+    <section id="earn" class="section bg-light" style="display:none;">
+        <div class="container">
+            <h2 class="text-center mb-5"><i class="fas fa-coins"></i> How to Earn Points</h2>
+            <div class="row">
+                <div class="col-md-3"><div class="card text-center"><div class="card-body"><i class="fas fa-tasks fa-3x text-primary"></i><h5>Tasks (10-50 pts)</h5><p>Completing deliverables.</p><button class="btn btn-sm btn-primary mt-2" onclick="claimPoints('task')">Claim</button></div></div></div>
+                <div class="col-md-3"><div class="card text-center"><div class="card-body"><i class="fas fa-bullseye fa-3x text-success"></i><h5>KPIs (100-500 pts)</h5><p>Meeting goals.</p><button class="btn btn-sm btn-success mt-2" onclick="claimPoints('kpi')">Claim</button></div></div></div>
+                <div class="col-md-3"><div class="card text-center"><div class="card-body"><i class="fas fa-users fa-3x text-info"></i><h5>Peer Recognition (20-100 pts)</h5><p>Teamwork.</p><button class="btn btn-sm btn-info mt-2" onclick="claimPoints('peer')">Claim</button></div></div></div>
+                <div class="col-md-3"><div class="card text-center"><div class="card-body"><i class="fas fa-graduation-cap fa-3x text-warning"></i><h5>Training (50 pts)</h5><p>Completion.</p><button class="btn btn-sm btn-warning mt-2" onclick="claimPoints('training')">Claim</button></div></div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Points Levels & Benefits -->
+    <section id="levels" class="section bg-white" style="display:none;">
+        <div class="container">
+            <h2 class="text-center mb-5"><i class="fas fa-chart-line"></i> Levels & Benefits</h2>
+            <div class="row">
+                <div class="col-md-6">
+                    <h4>Bronze (0-499)</h4><p>Recognition, badges.</p>
+                    <h4>Silver (500-999)</h4><p>Extra day off, priority tasks.</p>
+                    <h4>Gold (1000-1999)</h4><p>Delegation, vouchers.</p>
+                    <h4>Platinum (2000+)</h4><p>Career opps, public praise.</p>
+                </div>
+                <div class="col-md-6"><img src="https://via.placeholder.com/400x300?text=Levels+Chart" alt="Levels" class="img-fluid"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Employee Dashboard -->
+    <section id="dashboard" class="section bg-light" style="display:none;">
+        <div class="container">
+            <h2 class="text-center mb-5 arabic" id="dashboardHeader">أهلاً يا [الاسم]! رصيدك الآن: 1,240 نقاط — أنت قرب مستوى Gold.</h2>
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card"><div class="card-header">Balance</div><div class="card-body"><h3>1,240 pts</h3><div class="progress"><div class="progress-bar bg-success" style="width:75%"></div></div><p>To Gold: 260 pts</p></div></div>
+                </div>
+                <div class="col-md-8">
+                    <canvas id="pointsChart"></canvas>
+                </div>
+            </div>
+            <div class="row mt-4">
+                <div class="col-md-6"><canvas id="categoryChart"></canvas></div>
+                <div class="col-md-6">
+                    <h4>Quick Actions</h4>
+                    <button class="btn btn-primary me-2" onclick="redeemBenefit()">Redeem Benefit</button>
+                    <button class="btn btn-secondary" onclick="launchAssessment()">Take Motivation Assessment</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Leaderboard -->
+    <section id="leaderboard" class="section bg-white" style="display:none;">
+        <div class="container">
+            <h2 class="text-center mb-5"><i class="fas fa-medal"></i> Leaderboard</h2>
+            <div class="mb-3">
+                <select id="scopeFilter" class="form-select d-inline w-auto me-2"><option>Company</option><option>Team</option></select>
+                <select id="periodFilter" class="form-select d-inline w-auto"><option>Monthly</option><option>Weekly</option><option>Quarterly</option></select>
+            </div>
+            <table class="table table-striped" id="leaderboardTable">
+                <thead><tr><th>Rank</th><th>Name</th><th>Points</th><th>Team</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Manager Panel (Manager-Only) -->
+    <section id="manager" class="section bg-light manager-only" style="display:none;">
+        <div class="container">
+            <h2 class="text-center mb-5"><i class="fas fa-users-cog"></i> Manager Panel</h2>
+            <input type="text" id="searchEmployee" class="form-control mb-3" placeholder="Search Employee">
+            <div id="employeeList"></div>
+            <button class="btn btn-warning mt-3" onclick="bulkAward()">Bulk Award Points</button>
+        </div>
+    </section>
+
+    <!-- HR Contact & Support -->
+    <section id="contact" class="section bg-white" style="display:none;">
+        <div class="container">
+            <h2 class="text-center mb-5"><i class="fas fa-headset"></i> Support</h2>
+            <div class="row">
+                <div class="col-md-6">
+                    <h4>FAQ</h4><p>How to claim points? Submit via dashboard.</p>
+                    <h4>Contact</h4><ul><li>hr@company.com</li><li>(123) 456-7890</li></ul>
+                </div>
+                <div class="col-md-6">
+                    <form><div class="mb-3"><label>Message</label><textarea class="form-control" rows="3"></textarea></div><button class="btn btn-primary">Submit Ticket</button></form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentUser = null;
+        let users = [
+            { id: 1, username: 'employee1', name: 'Alice Johnson', role: 'employee', team: 'Marketing', points: 1240, level: 'Silver' },
+            { id: 2, username: 'employee2', name: 'Bob Smith', role: 'employee', team: 'Sales', points: 980, level: 'Silver' },
+            { id: 3, username: 'manager1', name: 'Carol Lee', role: 'manager', team: 'Marketing', points: 1500, level: 'Gold' },
+            { id: 4, username: 'employee3', name: 'David Kim', role: 'employee', team: 'Sales', points: 2100, level: 'Platinum' },
+            { id: 5, username: 'admin1', name: 'Eve Patel', role: 'admin', team: 'HR', points: 1800, level: 'Gold' }
+        ];
+        let leaderboardData = users.sort((a,b) => b.points - a.points);
+
+        // Login Simulation
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const user = users.find(u => u.username === username && document.getElementById('password').value === 'demo123');
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('user', JSON.stringify(user));
+                document.getElementById('loginModal').style.display = 'none';
+                showApp();
+            } else {
+                alert('Invalid credentials');
+            }
+        });
+
+        // Show App Based on Role
+        function showApp() {
+            document.querySelectorAll('.section').forEach(s => s.style.display = 'block');
+            document.getElementById('navBar').style.display = 'block';
+            document.getElementById('home').style.display = 'none';
+            if (currentUser.role !== 'manager' && currentUser.role !== 'admin') {
+                document.querySelectorAll('.manager-only').forEach(el => el.classList.add('hidden'));
+            }
+            updateDashboard();
+            updateLeaderboard();
+            if (currentUser.role === 'manager') updateManagerPanel();
+        }
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('user');
+            location.reload();
+        });
+
+        // Claim Points (Micro-Interaction)
+        function claimPoints(category) {
+            alert(`Points claimed for ${category}! (Simulated approval needed)`);
+            currentUser.points += 50; // Mock
+            updateDashboard();
+        }
+
+        // Launch Assessment
+        function launchAssessment() {
+            const token = 'demo_token_' + currentUser.id;
+            window.open(`https://assessment.example.com/launch?token=${token}`, '_blank');
+            // Mock results after "completion"
+            setTimeout(() => {
+                alert('Assessment complete! View profile in dashboard.');
+                // In real app, callback updates DB
+            }, 2000);
+        }
+
+        // Update Dashboard
+        function updateDashboard() {
+            document.getElementById('dashboardHeader').innerHTML = `أهلاً يا ${currentUser.name}! رصيدك الآن: ${currentUser.points} نقاط — أنت قرب مستوى ${currentUser.level === 'Silver' ? 'Gold' : 'Platinum'}.`;
+            const ctx1 = document.getElementById('pointsChart').getContext('2d');
+            new Chart(ctx1, { type: 'line', data: { labels: ['Jan','Feb','Mar'], datasets: [{ label: 'Points', data: [1000, 1100, currentUser.points] }] } });
+            const ctx2 = document.getElementById('categoryChart').getContext('2d
